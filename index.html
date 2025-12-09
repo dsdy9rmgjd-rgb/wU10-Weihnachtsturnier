@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>HCW U10 Maedels Weihnachtsfeier  Turnier-App (Supabase)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      /* HC Wacker: blau-weiss angelehnt */
+      --bg: #020617;
+      --card-bg: #020617;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(37,99,235,0.15);
+      --accent-2: #22c55e;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: rgba(148,163,184,0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top, #1e3a8a 0, #020617 55%, #000 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    body, input, textarea, button {
+      -webkit-font-smoothing: antialiased;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 1024px;
+      padding: 0.75rem 0.75rem 1rem;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+    .logo-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 0%, #60a5fa, #020617 70%);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .logo-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .logo-inner img {
+      max-width: 120%;
+      height: auto;
+    }
+    .title-block h1 {
+      font-size: 1.05rem;
+      margin: 0 0 0.15rem;
+      letter-spacing: 0.02em;
+    }
+    .title-block p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      font-size: 0.68rem;
+      margin-top: 0.25rem;
+      background: rgba(15,23,42,0.9);
+    }
+    .title-pill span {
+      font-size: 0.85rem;
+    }
+    nav.tabs {
+      display: flex;
+      gap: 0.4rem;
+      margin: 0.3rem 0 0.7rem;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 0.25rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid rgba(30,64,175,0.9);
+      background: rgba(15,23,42,0.95);
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      border-color: var(--accent);
+      background: rgba(37,99,235,0.3);
+      color: #e0f2fe;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr);
+      gap: 0.75rem;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: minmax(0,1fr); }
+      .app-shell { padding-inline: 0.6rem; }
+    }
+    .card {
+      background: radial-gradient(circle at top left, rgba(15,23,42,0.96), rgba(15,23,42,0.98));
+      border-radius: 16px;
+      padding: 0.75rem 0.8rem 0.85rem;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 18px 40px rgba(15,23,42,0.75),
+        0 0 0 1px rgba(15,23,42,0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      margin-bottom: 0.6rem;
+    }
+    .card h2 {
+      font-size: 0.9rem;
+      margin: 0 0 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .card h2 span.emoji {
+      font-size: 1.05rem;
+    }
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+    @media (max-width: 640px) {
+      .teams-grid { grid-template-columns: minmax(0,1fr); }
+    }
+    .team-box {
+      border-radius: 12px;
+      padding: 0.55rem 0.6rem;
+      background: radial-gradient(circle at top left, rgba(15,23,42,0.95), rgba(15,23,42,1));
+      border: 1px solid rgba(30,64,175,0.7);
+    }
+    .team-box h3 {
+      font-size: 0.86rem;
+      margin: 0 0 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+    .team-id {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .emoji-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      background: var(--accent-soft);
+    }
+    .team-name-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.25rem 0.35rem;
+      font-size: 0.78rem;
+      margin-bottom: 0.22rem;
+      border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.6);
+      background: rgba(15,23,42,0.9);
+      color: var(--text);
+    }
+    .team-name-input:focus,
+    .players-textarea:focus {
+      outline: 1px solid var(--accent);
+      border-color: var(--accent);
+    }
+    .players-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.1rem;
+    }
+    .players-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 3.2rem;
+      font-size: 0.74rem;
+      padding: 0.22rem 0.35rem;
+      border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.6);
+      background: rgba(15,23,42,0.9);
+      color: var(--text);
+      resize: vertical;
+    }
+    .readonly {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+      table-layout: fixed;
+    }
+    th, td {
+      border-bottom: 1px solid rgba(30,64,175,0.6);
+      padding: 0.25rem 0.25rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th {
+      background: rgba(15,23,42,0.98);
+      font-weight: 600;
+      font-size: 0.7rem;
+      color: #dbeafe;
+    }
+    td.team-cell {
+      text-align: left;
+    }
+    .team-name-wide {
+      max-width: none;
+      width: 52%;
+    }
+    .phase-header {
+      background: rgba(37,99,235,0.2);
+      border-radius: 999px;
+      padding: 0.1rem 0.55rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-bottom: 0.3rem;
+      font-size: 0.7rem;
+    }
+    .phase-header span.icon {
+      font-size: 0.9rem;
+    }
+    .score-input {
+      width: 2.4rem;
+      text-align: center;
+      padding: 0.12rem;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.98);
+      color: var(--text);
+    }
+    .score-input:focus {
+      outline: 1px solid var(--accent-2);
+      border-color: var(--accent-2);
+    }
+    .schedule-table th:nth-child(1) { width: 2.2rem; }   /* Nr */
+    .schedule-table th:nth-child(2) { width: 4.2rem; }   /* Phase */
+    .schedule-table th:nth-child(3) { width: 4rem; }     /* Platz */
+    .schedule-table th:nth-child(4) { width: 23%; }      /* Heim */
+    .schedule-table th:nth-child(5) { width: 1.8rem; }   /* vs */
+    .schedule-table th:nth-child(6) { width: 23%; }      /* Gast */
+    .schedule-table th:nth-child(7),
+    .schedule-table th:nth-child(8) { width: 2.5rem; }   /* H/A */
+
+    .schedule-table td.team-name,
+    .schedule-table td.team-name-away {
+      max-width: none;
+    }
+    .schedule-table td.vs-cell {
+      text-align: center;
+      color: var(--muted);
+    }
+    .field-cell {
+      text-align: center;
+      font-size: 0.72rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.1rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.18);
+      border: 1px solid rgba(22,163,74,0.7);
+      font-size: 0.68rem;
+      color: #bbf7d0;
+      margin-top: 0.3rem;
+    }
+    .chip span {
+      font-size: 0.85rem;
+    }
+    .footer-note {
+      margin-top: 0.45rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .photo-grid {
+      margin-top: 0.45rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .photo-item {
+      border-radius: 10px;
+      background: rgba(15,23,42,0.96);
+      border: 1px solid rgba(30,64,175,0.8);
+      padding: 0.3rem;
+      max-width: 130px;
+      position: relative;
+    }
+    .photo-item img {
+      max-width: 100%;
+      display: block;
+      border-radius: 6px;
+    }
+    .photo-item a {
+      display: block;
+      font-size: 0.66rem;
+      text-align: center;
+      margin-top: 0.12rem;
+      text-decoration: none;
+      color: #60a5fa;
+    }
+    .photo-item a:hover {
+      text-decoration: underline;
+    }
+    .photo-delete-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(239,68,68,0.92);
+      color: #fee2e2;
+      font-size: 0.65rem;
+      padding: 0.12rem 0.3rem;
+      cursor: pointer;
+    }
+    .photo-delete-btn:hover {
+      background: rgba(239,68,68,1);
+    }
+    input[type="file"] {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .supabase-note {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+    .supabase-note code {
+      background: rgba(15,23,42,0.96);
+      padding: 0.05rem 0.25rem;
+      border-radius: 4px;
+      font-size: 0.67rem;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      border: 1px solid rgba(148,163,184,0.6);
+      color: var(--muted);
+      background: rgba(15,23,42,0.9);
+    }
+    .status-pill.online {
+      border-color: rgba(34,197,94,0.7);
+      color: #bbf7d0;
+      background: rgba(22,163,74,0.2);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #64748b;
+    }
+    .status-pill.online .status-dot {
+      background: #22c55e;
+    }
+    .trainer-controls {
+      margin-top: 0.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.12rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+    }
+    .mode-pill.trainer {
+      border-color: rgba(34,197,94,0.7);
+      background: rgba(22,163,74,0.18);
+      color: #bbf7d0;
+    }
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #64748b;
+    }
+    .mode-pill.trainer .mode-dot {
+      background: #22c55e;
+    }
+    .trainer-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(37,99,235,0.9);
+      background: rgba(15,23,42,0.95);
+      color: #bfdbfe;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.65rem;
+      cursor: pointer;
+    }
+    .trainer-btn:hover {
+      background: rgba(37,99,235,0.35);
+    }
+    .page {
+      display: none;
+    }
+    .page.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="logo-wrap">
+        <div class="logo-inner">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/HC_Wacker_M%C3%BCnchen_logo.svg/2032px-HC_Wacker_M%C3%BCnchen_logo.svg.png"
+               alt="HC Wacker Muenchen Logo" />
+        </div>
+      </div>
+      <div class="title-block">
+        <h1>HCW U10 Maedels Weihnachtsfeier</h1>
+        <p>Hallenfussball  8 Teams  Live-Spielplan &amp; Fotos</p>
+        <div style="display:flex; gap:0.4rem; margin-top:0.25rem; flex-wrap:wrap;">
+          <div class="title-pill">
+            <span></span>
+            <span>Turnier-App im HCW-Design</span>
+          </div>
+          <div id="supabaseStatus" class="status-pill">
+            <span class="status-dot"></span>
+            <span>Supabase-Status wird ermittelt </span>
+          </div>
+        </div>
+        <div class="trainer-controls">
+          <div id="modePill" class="mode-pill">
+            <span class="mode-dot"></span>
+            <span id="modeLabel">Modus: Zuschauer (nur lesen)</span>
+          </div>
+          <button id="loginBtn" class="trainer-btn">Trainer-Login</button>
+          <button id="logoutBtn" class="trainer-btn" style="display:none;">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-page="turnier">
+        <span></span>
+        <span>Turnier</span>
+      </button>
+      <button class="tab-btn" data-page="fotos">
+        <span></span>
+        <span>Fotos</span>
+      </button>
+    </nav>
+
+    <div id="page-turnier" class="page active">
+      <main>
+        <div>
+          <div class="card">
+            <h2><span class="emoji"></span> Teams &amp; Mitspielerinnen</h2>
+            <div class="hint">
+              Aenderungen sind nur im <strong>Trainer-Modus</strong> moeglich (Passwort: HCW).
+              Alle Daten werden online in Supabase gespeichert (plus lokal als Backup).
+            </div>
+            <div class="teams-grid" id="teamsContainer"></div>
+          </div>
+
+          <div class="card">
+            <h2><span class="emoji"></span> Spielplan &amp; Ergebnisse</h2>
+            <div class="hint">
+              Ergebnisse eintragen  Gruppentabellen, Halbfinale &amp; Platzierungsspiele aktualisieren sich automatisch.
+              Bearbeitung ebenfalls nur im Trainer-Modus.
+            </div>
+            <div id="scheduleContainer"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2><span class="emoji"></span> Gruppentabellen</h2>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.6rem;">
+              <div>
+                <div class="phase-header">
+                  <span class="icon"></span>
+                  <span>Gruppe A</span>
+                </div>
+                <table id="tableGroupA">
+                  <colgroup>
+                    <col style="width: 7%;">
+                    <col style="width: 53%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 6%;">
+                    <col style="width: 6%;">
+                    <col style="width: 6%;">
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Pl.</th>
+                      <th>Team</th>
+                      <th>Sp.</th>
+                      <th>S</th>
+                      <th>U</th>
+                      <th>N</th>
+                      <th>Tore</th>
+                      <th>Diff</th>
+                      <th>Pkt</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div>
+                <div class="phase-header">
+                  <span class="icon"></span>
+                  <span>Gruppe B</span>
+                </div>
+                <table id="tableGroupB">
+                  <colgroup>
+                    <col style="width: 7%;">
+                    <col style="width: 53%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 6%;">
+                    <col style="width: 6%;">
+                    <col style="width: 6%;">
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Pl.</th>
+                      <th>Team</th>
+                      <th>Sp.</th>
+                      <th>S</th>
+                      <th>U</th>
+                      <th>N</th>
+                      <th>Tore</th>
+                      <th>Diff</th>
+                      <th>Pkt</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="footer-note">
+              Wertung: Sieg = 3 Punkte, Unentschieden = 1 Punkt, Niederlage = 0 Punkte.
+              Sortierung: Punkte  Tordifferenz  erzielte Tore  Name.
+            </div>
+          </div>
+
+          <div class="card">
+            <h2><span class="emoji"></span> K.O.-Spiele &amp; Platzierungen</h2>
+            <div id="koInfo" class="hint"></div>
+            <div class="chip">
+              <span></span>
+              <span>Finale ist das letzte Spiel des Turniers</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="page-fotos" class="page">
+      <div class="card">
+        <h2><span class="emoji"></span> Foto-Galerie (Supabase Storage)</h2>
+        <div class="hint">
+          Fotos duerfen <strong>alle hochladen</strong>. Loeschen ist nur im Trainer-Modus moeglich.
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple />
+        <div class="hint" style="margin-top:0.3rem;">
+          Tipp: Free-Tier reicht locker fuer einige Dutzend Bilder der Weihnachtsfeier.
+        </div>
+        <div id="photoGallery" class="photo-grid"></div>
+        <div class="supabase-note">
+          <strong>Hinweis zur Einrichtung:</strong><br>
+          - In Supabase einen Bucket <code>photos</code> anlegen.<br>
+          - Bucket oeffentlich machen (Public).<br>
+          - Diese HTML-Datei enthaelt bereits die korrekte Projekt-URL und den anon-Key.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========= SUPABASE KONFIGURATION =========
+    const SUPABASE_URL = "https://pskdnrvvjfkbzyyriuhv.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBza2RucnZ2amZrYnp5eXJpdWh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyMjg3NTgsImV4cCI6MjA4MDgwNDc1OH0.4OhhNTvOjYqqGVp7xtB1nDA-9XWoWpuQneELTsOKmgQ";
+
+    const TRAINER_PASSWORD = "HCW";
+    const TRAINER_MODE_KEY = "hcw_trainer_mode";
+    let isTrainer = false;
+
+    let supabaseClient = null;
+    try {
+      if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase konnte nicht initialisiert werden:", e);
+    }
+
+    const supabaseStatusEl = document.getElementById("supabaseStatus");
+    function setSupabaseStatus(online, text) {
+      if (!supabaseStatusEl) return;
+      supabaseStatusEl.classList.toggle("online", !!online);
+      const spanText = supabaseStatusEl.querySelector("span:nth-child(2)");
+      if (spanText) spanText.textContent = text;
+    }
+    if (supabaseClient) {
+      setSupabaseStatus(false, "Verbunden (warte auf Daten )");
+    } else {
+      setSupabaseStatus(false, "Supabase noch nicht konfiguriert");
+    }
+
+    // ========= TURNIER-DATENMODELL =========
+    const defaultTeams = [
+      { id: 0, group: 'A', name: 'Loewen',    players: '' },
+      { id: 1, group: 'A', name: 'Baeren',    players: '' },
+      { id: 2, group: 'A', name: 'Tiger',    players: '' },
+      { id: 3, group: 'A', name: 'Panther',  players: '' },
+      { id: 4, group: 'B', name: 'Delphin',  players: '' },
+      { id: 5, group: 'B', name: 'Haifisch', players: '' },
+      { id: 6, group: 'B', name: 'Kugelfisch', players: '' },
+      { id: 7, group: 'B', name: 'Oktopus',  players: '' },
+    ];
+
+    const teamIcons = {
+      0: '', 1: '', 2: '', 3: '',
+      4: '', 5: '', 6: '', 7: '',
+    };
+
+    // groupMatches mit Platz-Information (1 oder 2)
+    const groupMatches = [
+      // Gruppe A  Runde 1
+      { id: 'GA1', phase: 'groupA', round: 1, field: 1, home: 0, away: 1 },
+      { id: 'GA2', phase: 'groupA', round: 1, field: 2, home: 2, away: 3 },
+      // Runde 2
+      { id: 'GA3', phase: 'groupA', round: 2, field: 1, home: 0, away: 2 },
+      { id: 'GA4', phase: 'groupA', round: 2, field: 2, home: 1, away: 3 },
+      // Runde 3
+      { id: 'GA5', phase: 'groupA', round: 3, field: 1, home: 0, away: 3 },
+      { id: 'GA6', phase: 'groupA', round: 3, field: 2, home: 1, away: 2 },
+
+      // Gruppe B  Runde 1
+      { id: 'GB1', phase: 'groupB', round: 1, field: 1, home: 4, away: 5 },
+      { id: 'GB2', phase: 'groupB', round: 1, field: 2, home: 6, away: 7 },
+      // Runde 2
+      { id: 'GB3', phase: 'groupB', round: 2, field: 1, home: 4, away: 6 },
+      { id: 'GB4', phase: 'groupB', round: 2, field: 2, home: 5, away: 7 },
+      // Runde 3
+      { id: 'GB5', phase: 'groupB', round: 3, field: 1, home: 4, away: 7 },
+      { id: 'GB6', phase: 'groupB', round: 3, field: 2, home: 5, away: 6 },
+    ];
+
+    // KO-Spiele mit Platz-Angabe
+    const koMatches = [
+      {
+        id: 'HF1', phase: 'HF', label: 'Halbfinale 1 (1A  2B)', field: 1,
+        homeRef: { type: 'groupPos', group: 'A', pos: 1 },
+        awayRef: { type: 'groupPos', group: 'B', pos: 2 },
+      },
+      {
+        id: 'HF2', phase: 'HF', label: 'Halbfinale 2 (1B  2A)', field: 2,
+        homeRef: { type: 'groupPos', group: 'B', pos: 1 },
+        awayRef: { type: 'groupPos', group: 'A', pos: 2 },
+      },
+      {
+        id: 'P7', phase: 'P', label: 'Spiel um Platz 7 (4A  4B)', field: 1,
+        homeRef: { type: 'groupPos', group: 'A', pos: 4 },
+        awayRef: { type: 'groupPos', group: 'B', pos: 4 },
+      },
+      {
+        id: 'P5', phase: 'P', label: 'Spiel um Platz 5 (3A  3B)', field: 2,
+        homeRef: { type: 'groupPos', group: 'A', pos: 3 },
+        awayRef: { type: 'groupPos', group: 'B', pos: 3 },
+      },
+      {
+        id: 'P3', phase: 'P', label: 'Spiel um Platz 3 (Verlierer HF1  Verlierer HF2)', field: 1,
+        homeRef: { type: 'loser', matchId: 'HF1' },
+        awayRef: { type: 'loser', matchId: 'HF2' },
+      },
+      {
+        id: 'F', phase: 'F', label: 'Finale (Sieger HF1  Sieger HF2)', field: 2,
+        homeRef: { type: 'winner', matchId: 'HF1' },
+        awayRef: { type: 'winner', matchId: 'HF2' },
+      },
+    ];
+
+    let teams = JSON.parse(JSON.stringify(defaultTeams));
+    let scores = {};
+    const LOCAL_STORAGE_KEY = "hcw_u10_turnier_state_v1";
+    const TURNIER_STATE_ID = "hcw-u10";
+
+    function loadFromLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        if (state.teams) teams = state.teams;
+        if (state.scores) scores = state.scores;
+      } catch (e) {
+        console.warn("Lokaler State konnte nicht geladen werden:", e);
+      }
+    }
+
+    function saveToLocal() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ teams, scores }));
+      } catch (e) {
+        console.warn("Lokaler State konnte nicht gespeichert werden:", e);
+      }
+    }
+
+    async function loadFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("turnier_state")
+          .select("data")
+          .eq("id", TURNIER_STATE_ID)
+          .maybeSingle();
+        if (error) {
+          console.warn("Fehler beim Laden aus Supabase:", error.message);
+          setSupabaseStatus(false, "Supabase erreichbar, aber noch kein Datensatz");
+          return;
+        }
+        if (data && data.data) {
+          if (data.data.teams) teams = data.data.teams;
+          if (data.data.scores) scores = data.data.scores;
+          saveToLocal();
+          setSupabaseStatus(true, "Supabase online  Daten geladen");
+        } else {
+          await saveToSupabase(true);
+        }
+      } catch (e) {
+        console.warn("Supabase-Load Exception:", e);
+        setSupabaseStatus(false, "Supabase nicht erreichbar");
+      }
+    }
+
+    let supabaseSaveTimeout = null;
+    function scheduleSupabaseSave() {
+      if (!supabaseClient) return;
+      if (supabaseSaveTimeout) clearTimeout(supabaseSaveTimeout);
+      supabaseSaveTimeout = setTimeout(() => {
+        saveToSupabase(false);
+      }, 800);
+    }
+
+    async function saveToSupabase(isInitial) {
+      if (!supabaseClient) return;
+      try {
+        const payload = { id: TURNIER_STATE_ID, data: { teams, scores } };
+        const { error } = await supabaseClient
+          .from("turnier_state")
+          .upsert(payload);
+        if (error) {
+          console.warn("Fehler beim Speichern in Supabase:", error.message);
+          setSupabaseStatus(false, "Supabase-Fehler beim Speichern");
+          return;
+        }
+        setSupabaseStatus(true, isInitial ? "Supabase online  Standarddaten angelegt" : "Supabase online  Daten gespeichert");
+      } catch (e) {
+        console.warn("Supabase-Save Exception:", e);
+        setSupabaseStatus(false, "Supabase nicht erreichbar");
+      }
+    }
+
+    function getScore(matchId) {
+      return scores[matchId] || { home: '', away: '' };
+    }
+
+    function setScore(matchId, side, value) {
+      if (!isTrainer) return;
+      const parsed = value === '' ? '' : Math.max(0, parseInt(value, 10) || 0);
+      if (!scores[matchId]) scores[matchId] = { home: '', away: '' };
+      scores[matchId][side] = parsed;
+      saveToLocal();
+      scheduleSupabaseSave();
+      recomputeAndRender();
+    }
+
+    function computeGroupStats(group) {
+      const teamIds = teams.filter(t => t.group === group).map(t => t.id);
+      const stats = {};
+      teamIds.forEach(id => {
+        stats[id] = {
+          teamId: id,
+          played: 0, wins: 0, draws: 0, losses: 0,
+          gf: 0, ga: 0, pts: 0,
+        };
+      });
+
+      groupMatches.forEach(m => {
+        const tHome = teams[m.home];
+        const tAway = teams[m.away];
+        if (tHome.group !== group && tAway.group !== group) return;
+        const s = scores[m.id];
+        if (!s || s.home === '' || s.away === '') return;
+
+        const h = parseInt(s.home, 10);
+        const a = parseInt(s.away, 10);
+
+        stats[m.home].played++;
+        stats[m.away].played++;
+        stats[m.home].gf += h;
+        stats[m.home].ga += a;
+        stats[m.away].gf += a;
+        stats[m.away].ga += h;
+
+        if (h > a) {
+          stats[m.home].wins++; stats[m.home].pts += 3;
+          stats[m.away].losses++;
+        } else if (h < a) {
+          stats[m.away].wins++; stats[m.away].pts += 3;
+          stats[m.home].losses++;
+        } else {
+          stats[m.home].draws++; stats[m.home].pts += 1;
+          stats[m.away].draws++; stats[m.away].pts += 1;
+        }
+      });
+
+      let list = Object.values(stats);
+      list.forEach(s => s.diff = s.gf - s.ga);
+      list.sort((a,b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.diff !== a.diff) return b.diff - a.diff;
+        if (b.gf !== a.gf) return b.gf - a.gf;
+        const nameA = teams[a.teamId].name.toLowerCase();
+        const nameB = teams[b.teamId].name.toLowerCase();
+        return nameA.localeCompare(nameB);
+      });
+      return list;
+    }
+
+    function resolveRefToTeamIndex(ref, groupTables, koResults) {
+      if (!ref) return null;
+      if (ref.type === 'groupPos') {
+        const table = groupTables[ref.group];
+        if (!table || table.length < ref.pos) return null;
+        return table[ref.pos - 1].teamId;
+      }
+      if (ref.type === 'winner' || ref.type === 'loser') {
+        const match = koResults[ref.matchId];
+        if (!match || match.homeTeam == null || match.awayTeam == null) return null;
+        if (match.score_home == null || match.score_away == null) return null;
+        if (match.score_home === match.score_away) return null;
+        const homeWon = match.score_home > match.score_away;
+        if (ref.type === 'winner') {
+          return homeWon ? match.homeTeam : match.awayTeam;
+        } else {
+          return homeWon ? match.awayTeam : match.homeTeam;
+        }
+      }
+      return null;
+    }
+
+    function renderTeams() {
+      const container = document.getElementById('teamsContainer');
+      container.innerHTML = '';
+      teams.forEach(team => {
+        const box = document.createElement('div');
+        box.className = 'team-box';
+
+        const h3 = document.createElement('h3');
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '0.3rem';
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'emoji-icon';
+        iconSpan.textContent = teamIcons[team.id] || '';
+
+        const nameLabel = document.createElement('span');
+        nameLabel.textContent = team.name;
+
+        left.appendChild(iconSpan);
+        left.appendChild(nameLabel);
+
+        const idSpan = document.createElement('span');
+        idSpan.className = 'team-id';
+        idSpan.textContent = `Gruppe ${team.group}`;
+
+        h3.appendChild(left);
+        h3.appendChild(idSpan);
+
+        box.appendChild(h3);
+
+        const nameInput = document.createElement('input');
+        nameInput.className = 'team-name-input';
+        nameInput.value = team.name;
+        nameInput.addEventListener('input', () => {
+          if (!isTrainer) {
+            nameInput.value = team.name;
+            return;
+          }
+          team.name = nameInput.value || '';
+          saveToLocal();
+          scheduleSupabaseSave();
+          recomputeAndRender();
+        });
+        box.appendChild(nameInput);
+
+        const label = document.createElement('span');
+        label.className = 'players-label';
+        label.textContent = 'Mitspielerinnen (eine Zeile pro Spielerin):';
+        box.appendChild(label);
+
+        const ta = document.createElement('textarea');
+        ta.className = 'players-textarea';
+        ta.value = team.players || '';
+        ta.addEventListener('input', () => {
+          if (!isTrainer) {
+            ta.value = team.players || '';
+            return;
+          }
+          team.players = ta.value;
+          saveToLocal();
+          scheduleSupabaseSave();
+        });
+        box.appendChild(ta);
+
+        container.appendChild(box);
+      });
+      updateEditability();
+    }
+
+    function renderGroupTable(group, tableId, tableData) {
+      const tbody = document.querySelector('#' + tableId + ' tbody');
+      tbody.innerHTML = '';
+      tableData.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        const t = teams[row.teamId];
+        const icon = teamIcons[row.teamId] || '';
+        const cols = [
+          (idx + 1),
+          icon + ' ' + t.name,
+          row.played,
+          row.wins,
+          row.draws,
+          row.losses,
+          `${row.gf}:${row.ga}`,
+          row.diff,
+          row.pts
+        ];
+        cols.forEach((val, i) => {
+          const td = document.createElement('td');
+          if (i === 1) {
+            td.className = 'team-cell';
+          }
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSchedule(groupTables, koResults) {
+      const container = document.getElementById('scheduleContainer');
+      container.innerHTML = '';
+
+      const table = document.createElement('table');
+      table.className = 'schedule-table';
+
+      const thead = document.createElement('thead');
+      thead.innerHTML = `
+        <tr>
+          <th>Nr.</th>
+          <th>Phase</th>
+          <th>Platz</th>
+          <th>Heim</th>
+          <th></th>
+          <th>Gast</th>
+          <th>H</th>
+          <th>A</th>
+        </tr>
+      `;
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      let spielNr = 1;
+
+      function addMatchRow(label, matchId, field, homeIdx, awayIdx, placeholderHome, placeholderAway) {
+        const tr = document.createElement('tr');
+
+        const nrCell = document.createElement('td');
+        nrCell.textContent = spielNr++;
+        tr.appendChild(nrCell);
+
+        const phaseCell = document.createElement('td');
+        phaseCell.textContent = label;
+        tr.appendChild(phaseCell);
+
+        const fieldCell = document.createElement('td');
+        fieldCell.className = 'field-cell';
+        fieldCell.textContent = field ? `Platz ${field}` : '';
+        tr.appendChild(fieldCell);
+
+        const homeCell = document.createElement('td');
+        homeCell.className = 'team-name';
+        homeCell.textContent = homeIdx != null ? (teamIcons[homeIdx] + ' ' + teams[homeIdx].name) : (placeholderHome || '');
+        tr.appendChild(homeCell);
+
+        const vsCell = document.createElement('td');
+        vsCell.className = 'vs-cell';
+        vsCell.textContent = '';
+        tr.appendChild(vsCell);
+
+        const awayCell = document.createElement('td');
+        awayCell.className = 'team-name-away';
+        awayCell.textContent = awayIdx != null ? (teamIcons[awayIdx] + ' ' + teams[awayIdx].name) : (placeholderAway || '');
+        tr.appendChild(awayCell);
+
+        const scoreHCell = document.createElement('td');
+        const scoreACell = document.createElement('td');
+
+        const s = getScore(matchId);
+        const inpH = document.createElement('input');
+        inpH.type = 'number';
+        inpH.min = '0';
+        inpH.className = 'score-input';
+        inpH.value = s.home;
+        inpH.addEventListener('change', () => setScore(matchId, 'home', inpH.value));
+
+        const inpA = document.createElement('input');
+        inpA.type = 'number';
+        inpA.min = '0';
+        inpA.className = 'score-input';
+        inpA.value = s.away;
+        inpA.addEventListener('change', () => setScore(matchId, 'away', inpA.value));
+
+        scoreHCell.appendChild(inpH);
+        scoreACell.appendChild(inpA);
+
+        tr.appendChild(scoreHCell);
+        tr.appendChild(scoreACell);
+
+        tbody.appendChild(tr);
+      }
+
+      // Gruppenphase
+      const groupHeaderRow = document.createElement('tr');
+      const gh = document.createElement('td');
+      gh.colSpan = 8;
+      gh.style.textAlign = 'left';
+      gh.style.fontWeight = '600';
+      gh.style.background = 'rgba(129,140,248,0.22)';
+      gh.textContent = 'Gruppenphase';
+      groupHeaderRow.appendChild(gh);
+      tbody.appendChild(groupHeaderRow);
+
+      groupMatches.forEach(m => {
+        const label = (teams[m.home].group === 'A' ? 'Gr. A' : 'Gr. B') + '  Rd. ' + m.round;
+        addMatchRow(label, m.id, m.field, m.home, m.away, null, null);
+      });
+
+      // KO-Phase
+      const koHeaderRow = document.createElement('tr');
+      const kh = document.createElement('td');
+      kh.colSpan = 8;
+      kh.style.textAlign = 'left';
+      kh.style.fontWeight = '600';
+      kh.style.background = 'rgba(59,130,246,0.22)';
+      kh.textContent = 'K.O.- & Platzierungsspiele';
+      koHeaderRow.appendChild(kh);
+      tbody.appendChild(koHeaderRow);
+
+      koMatches.forEach(km => {
+        const res = koResults[km.id];
+        const homeIdx = res.homeTeam;
+        const awayIdx = res.awayTeam;
+        let phHome = '';
+        let phAway = '';
+        if (homeIdx == null || awayIdx == null) {
+          if (km.homeRef.type === 'groupPos') {
+            phHome = `${km.homeRef.pos}${km.homeRef.group}`;
+          } else if (km.homeRef.type === 'winner') {
+            phHome = `Sieger ${km.homeRef.matchId}`;
+          } else if (km.homeRef.type === 'loser') {
+            phHome = `Verlierer ${km.homeRef.matchId}`;
+          }
+          if (km.awayRef.type === 'groupPos') {
+            phAway = `${km.awayRef.pos}${km.awayRef.group}`;
+          } else if (km.awayRef.type === 'winner') {
+            phAway = `Sieger ${km.awayRef.matchId}`;
+          } else if (km.awayRef.type === 'loser') {
+            phAway = `Verlierer ${km.awayRef.matchId}`;
+          }
+        }
+        addMatchRow(km.label, km.id, km.field, homeIdx, awayIdx, phHome, phAway);
+      });
+
+      table.appendChild(tbody);
+      container.appendChild(table);
+      updateEditability();
+    }
+
+    function renderKoInfo(groupTables, koResults) {
+      const el = document.getElementById('koInfo');
+      const a = groupTables.A;
+      const b = groupTables.B;
+      if (!a.length || !b.length) {
+        el.textContent = 'Sobald genuegend Gruppenergebnisse eingetragen sind, erscheinen hier die Platzierungen 1A4A & 1B4B.';
+        return;
+      }
+      const formatTeam = (entry) => teamIcons[entry.teamId] + ' ' + teams[entry.teamId].name +
+        ` (${entry.pts} P, Diff ${entry.diff}, Tore ${entry.gf}:${entry.ga})`;
+
+      let html = '';
+      if (a.length >= 4 && b.length >= 4) {
+        html += '<strong>Gruppe A:</strong><br>';
+        a.forEach((row, idx) => { html += `${idx+1}. ${formatTeam(row)}<br>`; });
+        html += '<br><strong>Gruppe B:</strong><br>';
+        b.forEach((row, idx) => { html += `${idx+1}. ${formatTeam(row)}<br>`; });
+      }
+      el.innerHTML = html || 'Noch keine vollstaendige Wertung vorhanden.';
+    }
+
+    function recomputeAndRender() {
+      const tableA = computeGroupStats('A');
+      const tableB = computeGroupStats('B');
+      renderGroupTable('A', 'tableGroupA', tableA);
+      renderGroupTable('B', 'tableGroupB', tableB);
+
+      const groupTables = { A: tableA, B: tableB };
+
+      const koResults = {};
+      koMatches.forEach(km => {
+        const hTeam = resolveRefToTeamIndex(km.homeRef, groupTables, koResults);
+        const aTeam = resolveRefToTeamIndex(km.awayRef, groupTables, koResults);
+        const s = scores[km.id];
+        koResults[km.id] = {
+          homeTeam: hTeam,
+          awayTeam: aTeam,
+          score_home: s && s.home !== '' ? parseInt(s.home, 10) : null,
+          score_away: s && s.away !== '' ? parseInt(s.away, 10) : null
+        };
+      });
+
+      renderSchedule(groupTables, koResults);
+      renderKoInfo(groupTables, koResults);
+    }
+
+    async function loadPhotos() {
+      const gallery = document.getElementById('photoGallery');
+      if (!gallery) return;
+      gallery.innerHTML = '';
+
+      if (!supabaseClient) {
+        const msg = document.createElement('div');
+        msg.className = 'hint';
+        msg.textContent = 'Supabase ist noch nicht konfiguriert. Bitte SUPABASE_URL und SUPABASE_ANON_KEY im Code ergaenzen.';
+        gallery.appendChild(msg);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .storage
+          .from('photos')
+          .list('hcw-u10', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+
+        if (error) {
+          console.warn('Fehler beim Laden der Fotos:', error.message);
+          const msg = document.createElement('div');
+          msg.className = 'hint';
+          msg.textContent = 'Fehler beim Laden der Fotos aus Supabase. Bucket "photos" vorhanden und oeffentlich?';
+          gallery.appendChild(msg);
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          const msg = document.createElement('div');
+          msg.className = 'hint';
+          msg.textContent = 'Noch keine Fotos hochgeladen.';
+          gallery.appendChild(msg);
+          return;
+        }
+
+        data.forEach(file => {
+          const { data: publicData } = supabaseClient
+            .storage
+            .from('photos')
+            .getPublicUrl(`hcw-u10/${file.name}`);
+          const url = publicData.publicUrl;
+
+          const item = document.createElement('div');
+          item.className = 'photo-item';
+
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = file.name;
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.textContent = 'Download / Oeffnen';
+
+          item.appendChild(img);
+          item.appendChild(link);
+
+          if (isTrainer) {
+            const delBtn = document.createElement('button');
+            delBtn.className = 'photo-delete-btn';
+            delBtn.textContent = '';
+            delBtn.title = 'Foto loeschen (Trainer)';
+            delBtn.addEventListener('click', () => {
+              if (confirm('Foto wirklich loeschen?')) {
+                deletePhoto(`hcw-u10/${file.name}`);
+              }
+            });
+            item.appendChild(delBtn);
+          }
+
+          gallery.appendChild(item);
+        });
+      } catch (e) {
+        console.warn('Exception beim Laden der Fotos:', e);
+      }
+    }
+
+    async function deletePhoto(path) {
+      if (!isTrainer) return;
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .storage
+          .from('photos')
+          .remove([path]);
+        if (error) {
+          console.warn('Fehler beim Loeschen:', error.message);
+        }
+      } catch (e) {
+        console.warn('Exception beim Loeschen:', e);
+      }
+      loadPhotos();
+    }
+
+    async function uploadPhotos(files) {
+      if (!supabaseClient) {
+        alert("Supabase ist nicht konfiguriert. Bitte SUPABASE_URL & ANON_KEY im Code ergaenzen.");
+        return;
+      }
+      if (!files || files.length === 0) return;
+
+      for (const file of files) {
+        const timestamp = Date.now();
+        const safeName = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
+        const filePath = `hcw-u10/${timestamp}_${safeName}`;
+        try {
+          const { error } = await supabaseClient
+            .storage
+            .from('photos')
+            .upload(filePath, file);
+          if (error) {
+            console.warn("Upload-Fehler fuer", file.name, error.message);
+          }
+        } catch (e) {
+          console.warn("Upload-Exception fuer", file.name, e);
+        }
+      }
+      loadPhotos();
+    }
+
+    function initPhotoUpload() {
+      const input = document.getElementById('photoInput');
+      if (!input) return;
+      input.addEventListener('change', () => {
+        const files = Array.from(input.files || []);
+        if (files.length > 0) {
+          uploadPhotos(files);
+        }
+      });
+    }
+
+    function initTabs() {
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const page = btn.getAttribute('data-page');
+          buttons.forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.page').forEach(p => {
+            p.classList.toggle('active', p.id === 'page-' + page);
+          });
+          if (page === 'fotos') {
+            loadPhotos();
+          }
+        });
+      });
+    }
+
+    function updateEditability() {
+      const inputs = document.querySelectorAll('.team-name-input, .players-textarea, .score-input');
+      inputs.forEach(el => {
+        el.disabled = !isTrainer;
+        el.classList.toggle('readonly', !isTrainer);
+      });
+      // Foto-Upload bleibt immer aktiv (alle duerfen hochladen)
+
+      const modePill = document.getElementById('modePill');
+      const modeLabel = document.getElementById('modeLabel');
+      const loginBtn = document.getElementById('loginBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (isTrainer) {
+        modePill.classList.add('trainer');
+        modeLabel.textContent = "Modus: Trainer (Bearbeiten aktiviert)";
+        loginBtn.style.display = 'inline-flex';
+        loginBtn.textContent = 'Trainer-Login';
+        loginBtn.disabled = true;
+        loginBtn.style.opacity = 0.4;
+        logoutBtn.style.display = 'inline-flex';
+      } else {
+        modePill.classList.remove('trainer');
+        modeLabel.textContent = "Modus: Zuschauer (nur lesen)";
+        loginBtn.style.display = 'inline-flex';
+        loginBtn.textContent = 'Trainer-Login';
+        loginBtn.disabled = false;
+        loginBtn.style.opacity = 1;
+        logoutBtn.style.display = 'none';
+      }
+      // Galerie neu aufbauen, damit Loeschen-Buttons stimmen
+      if (document.getElementById('page-fotos')?.classList.contains('active')) {
+        loadPhotos();
+      }
+    }
+
+    function initTrainerLogin() {
+      const loginBtn = document.getElementById('loginBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      const saved = localStorage.getItem(TRAINER_MODE_KEY);
+      if (saved === '1') {
+        isTrainer = true;
+      }
+      updateEditability();
+
+      if (loginBtn) {
+        loginBtn.addEventListener('click', () => {
+          const pw = window.prompt("Trainer-Passwort eingeben:");
+          if (pw === null) return;
+          if (pw === TRAINER_PASSWORD) {
+            isTrainer = true;
+            localStorage.setItem(TRAINER_MODE_KEY, '1');
+            updateEditability();
+          } else {
+            alert("Falsches Passwort.");
+          }
+        });
+      }
+
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          isTrainer = false;
+          localStorage.removeItem(TRAINER_MODE_KEY);
+          updateEditability();
+        });
+      }
+    }
+
+    (async function init() {
+      loadFromLocal();
+      renderTeams();
+      recomputeAndRender();
+      initTabs();
+      initPhotoUpload();
+      initTrainerLogin();
+
+      if (supabaseClient) {
+        await loadFromSupabase();
+        renderTeams();
+        recomputeAndRender();
+      }
+    })();
+  </script>
+</body>
+</html>
